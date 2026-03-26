@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Assistant — Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0f14;
+  --surface: #161920;
+  --surface2: #1e2230;
+  --border: rgba(255,255,255,0.07);
+  --accent: #FF6B35;
+  --accent2: #ff9a6c;
+  --green: #06D6A0;
+  --red: #FF4757;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --font: 'Sora', sans-serif;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Animated background dots */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(circle at 20% 20%, rgba(255,107,53,0.06) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 80%, rgba(6,214,160,0.04) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.container {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 10px 0 6px;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+.header h1 span { color: var(--accent); }
+.header p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Status bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 12px;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.error  { background: var(--red); }
+
+/* Chat window */
+.chat-window {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  height: 380px;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+.chat-window::-webkit-scrollbar { width: 4px; }
+.chat-window::-webkit-scrollbar-track { background: transparent; }
+.chat-window::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Messages */
+.msg {
+  display: flex;
+  gap: 10px;
+  animation: msgIn 0.25s ease;
+}
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.msg.user .msg-avatar {
+  background: linear-gradient(135deg, var(--accent), #c0392b);
+  border: none;
+}
+
+.msg-bubble {
+  max-width: 78%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, rgba(255,107,53,0.18), rgba(255,107,53,0.08));
+  border-color: rgba(255,107,53,0.25);
+}
+.msg-time {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  text-align: right;
+}
+
+/* Typing indicator */
+.typing-bubble {
+  display: flex; align-items: center; gap: 5px;
+  padding: 12px 16px;
+}
+.typing-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--muted);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Action chips */
+.chips {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all 0.18s;
+  white-space: nowrap;
+}
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(255,107,53,0.08);
+}
+
+/* Input area */
+.input-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 12px 12px 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.2s;
+}
+.input-area:focus-within {
+  border-color: rgba(255,107,53,0.4);
+}
+.input-area textarea {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  resize: none;
+  line-height: 1.5;
+  max-height: 100px;
+  min-height: 22px;
+}
+.input-area textarea::placeholder { color: var(--muted); }
+
+/* Buttons */
+.btn-icon {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  transition: all 0.18s;
+  flex-shrink: 0;
+}
+.btn-mic {
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-mic:hover { border-color: var(--accent); color: var(--accent); }
+.btn-mic.listening {
+  background: rgba(255,71,87,0.15);
+  border-color: var(--red);
+  color: var(--red);
+  animation: micPulse 1s ease-in-out infinite;
+}
+@keyframes micPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,71,87,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(255,71,87,0); }
+}
+.btn-send {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-send:hover { background: var(--accent2); transform: scale(1.05); }
+.btn-send:disabled {
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Connection settings */
+.settings-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.settings-panel label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.settings-panel input, .settings-panel select {
+  flex: 1;
+  min-width: 160px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--font);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.settings-panel input:focus, .settings-panel select:focus {
+  border-color: rgba(255,107,53,0.4);
+}
+.settings-panel select option { background: var(--surface2); }
+.btn-connect {
+  background: rgba(6,214,160,0.12);
+  border: 1px solid rgba(6,214,160,0.3);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all 0.18s;
+  white-space: nowrap;
+}
+.btn-connect:hover { background: rgba(6,214,160,0.2); }
+
+/* TTS toggle */
+.tts-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.tts-row span { font-size: 12px; color: var(--muted); }
+.toggle {
+  position: relative; width: 36px; height: 20px;
+  background: var(--surface2); border-radius: 10px;
+  cursor: pointer; transition: background 0.2s;
+  border: 1px solid var(--border);
+}
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; transition: transform 0.2s;
+}
+.toggle.on .toggle-knob { transform: translateX(16px); }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🤖 <span>AI</span> Assistant</h1>
+    <p>Ollama + n8n ke saath connected — Test Mode</p>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="dot" id="ollamaDot"></div>
+      <span id="ollamaStatus">Ollama: Check kar raha...</span>
+    </div>
+    <div class="status-item">
+      <div class="dot" id="n8nDot"></div>
+      <span id="n8nStatus">n8n: Check kar raha...</span>
+    </div>
+    <div class="status-item">
+      <div class="dot" id="micDot"></div>
+      <span id="micStatus">Mic: —</span>
+    </div>
+  </div>
+
+  <!-- Connection Settings -->
+  <div class="settings-panel">
+    <label>n8n URL:</label>
+    <input type="text" id="n8nUrl" value="http://localhost:5678/webhook/voice-crm" placeholder="n8n webhook URL"/>
+    <label>Model:</label>
+    <select id="modelSelect">
+      <option value="llama3">llama3</option>
+      <option value="llama3.2">llama3.2</option>
+      <option value="mistral">mistral</option>
+      <option value="phi3">phi3</option>
+      <option value="gemma2">gemma2</option>
+    </select>
+    <button class="btn-connect" onclick="testConnections()">🔌 Connect</button>
+  </div>
+
+  <!-- TTS Toggle -->
+  <div class="tts-row">
+    <span>🔊 Voice Response (TTS) — AI ki awaaz mein jawab dega</span>
+    <div class="toggle on" id="ttsToggle" onclick="toggleTTS()">
+      <div class="toggle-knob"></div>
+    </div>
+  </div>
+
+  <!-- Chat window -->
+  <div class="chat-window" id="chatWindow">
+    <div class="msg ai">
+      <div class="msg-avatar">🤖</div>
+      <div>
+        <div class="msg-bubble">
+          Namaste! Main tumhara AI Assistant hoon। Kuch bhi boliye ya likhiye — task banao, meeting set karo, document ready karo — sab ho jaayega!<br/><br/>
+          <strong style="color:var(--accent)">Mic button</strong> dabao bolne ke liye, ya neeche chips click karo test ke liye.
+        </div>
+        <div class="msg-time">Abhi</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick chips -->
+  <div class="chips">
+    <button class="chip" onclick="sendMessage('Task banao Rahul ke liye')">📝 Task banao</button>
+    <button class="chip" onclick="sendMessage('Aaj ki meetings dikhao')">📅 Meetings</button>
+    <button class="chip" onclick="sendMessage('Report ready karo')">📊 Report</button>
+    <button class="chip" onclick="sendMessage('Document banao proposal ka')">📄 Document</button>
+    <button class="chip" onclick="sendMessage('Mera schedule kya hai aaj')">🗓 Schedule</button>
+    <button class="chip" onclick="sendMessage('Fitness summary dikhao')">💪 Fitness</button>
+  </div>
+
+  <!-- Input area -->
+  <div class="input-area">
+    <button class="btn-icon btn-mic" id="micBtn" onclick="toggleMic()" title="Mic se boliye">🎤</button>
+    <textarea id="msgInput" placeholder="Kuch bhi likhiye ya mic se boliye..." rows="1"
+      onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage()}"
+      oninput="autoResize(this)"></textarea>
+    <button class="btn-icon btn-send" id="sendBtn" onclick="sendMessage()" title="Bhejo">➤</button>
+  </div>
+
+</div>
+
+<script>
+// ─── Config ───────────────────────────────────────────
+// let N8N_URL = 'http://localhost:5678/webhook/voice-crm';
+// let OLLAMA_URL = 'http://localhost:11434';
+// let ttsEnabled = true;
+// let isListening = false;
+// let recognition = null;
+
+// ─── Init ─────────────────────────────────────────────
+window.onload = () => {
+  testConnections();
+  setupMic();
+};
+
+// ─── Connection Check ─────────────────────────────────
+async function testConnections() {
+  N8N_URL = document.getElementById('n8nUrl').value;
+
+  // Check Ollama
+  try {
+    const r = await fetch(OLLAMA_URL + '/api/tags', { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      setStatus('ollama', true, 'Ollama: Online ✓');
+    } else {
+      setStatus('ollama', false, 'Ollama: Error');
+    }
+  } catch {
+    setStatus('ollama', false, 'Ollama: Offline');
+  }
+
+  // Check n8n
+  try {
+    const r = await fetch(N8N_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ping: true, text: 'ping', user_name: 'test', user_id: 'test' }),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (r.ok) {
+      setStatus('n8n', true, 'n8n: Online ✓');
+    } else {
+      setStatus('n8n', false, 'n8n: Error ' + r.status);
+    }
+  } catch {
+    setStatus('n8n', false, 'n8n: Offline');
+  }
+}
+
+function setStatus(service, online, text) {
+  const dot = document.getElementById(service + 'Dot');
+  const label = document.getElementById(service + 'Status');
+  dot.className = 'dot ' + (online ? 'online' : 'error');
+  label.textContent = text;
+}
+
+// ─── Send Message ─────────────────────────────────────
+async function sendMessage(text) {
+  const input = document.getElementById('msgInput');
+  const msg = text || input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  autoResize(input);
+
+  addMessage('user', msg);
+  showTyping();
+
+  const model = document.getElementById('modelSelect').value;
+
+  try {
+    // Try n8n first
+    const n8nRes = await fetch(N8N_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: msg,
+        user_id: 'vishal_001',
+        user_name: 'Vishal Singh',
+        role: 'admin',
+        model: model
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+
+    removeTyping();
+
+    if (n8nRes.ok) {
+      const data = await n8nRes.json();
+      const reply = data.response_text || data.tts?.text || 'Ho gaya!';
+      addMessage('ai', reply, data.action);
+      if (ttsEnabled) speak(reply);
+    } else {
+      throw new Error('n8n error');
+    }
+
+  } catch (err) {
+    // Fallback: Direct Ollama
+    try {
+      const ollamaRes = await fetch(OLLAMA_URL + '/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: model,
+          prompt: `Tum ek Hindi CRM assistant ho. User ne kaha: "${msg}". Ek short helpful response do Hindi mein — 2 sentences max. No markdown.`,
+          stream: false
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+
+      removeTyping();
+
+      if (ollamaRes.ok) {
+        const data = await ollamaRes.json();
+        const reply = data.response?.trim() || 'Kuch samajh nahi aaya.';
+        addMessage('ai', reply, 'ollama_direct');
+        if (ttsEnabled) speak(reply);
+        setStatus('n8n', false, 'n8n: Offline (Ollama direct use hua)');
+      } else {
+        throw new Error('Ollama error');
+      }
+    } catch {
+      removeTyping();
+      const fallback = getFallbackResponse(msg);
+      addMessage('ai', fallback, 'demo');
+      if (ttsEnabled) speak(fallback);
+    }
+  }
+}
+
+// ─── Fallback (no server) ──────────────────────────────
+function getFallbackResponse(text) {
+  const t = text.toLowerCase();
+  if (t.includes('task') && t.includes('banao')) return '✅ Task create ho gaya! (Demo mode — Ollama start karo real response ke liye)';
+  if (t.includes('meeting')) return '📅 Meeting schedule ho gayi! (Demo mode)';
+  if (t.includes('doc') || t.includes('report')) return '📄 Document ready ho gaya! (Demo mode)';
+  if (t.includes('fitness')) return '💪 Aaj 6,240 steps — 62% goal complete! (Demo mode)';
+  return '🤖 Samajh gaya! Ollama aur n8n start karo full response ke liye. (Demo mode)';
+}
+
+// ─── Chat UI ──────────────────────────────────────────
+function addMessage(who, text, action) {
+  removeTyping();
+  const win = document.getElementById('chatWindow');
+  const now = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+
+  const actionBadge = action && action !== 'ai_response' && action !== 'ollama_direct' && action !== 'demo'
+    ? `<div style="margin-top:6px;font-size:10px;color:var(--accent);font-weight:600">✓ ${action.replace(/_/g,' ').toUpperCase()}</div>`
+    : '';
+
+  div.innerHTML = `
+    <div class="msg-avatar">${who === 'user' ? '👤' : '🤖'}</div>
+    <div>
+      <div class="msg-bubble">${escHtml(text)}${actionBadge}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+function showTyping() {
+  const win = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble typing-bubble">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>`;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typingMsg')?.remove();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>');
+}
+
+// ─── TTS ──────────────────────────────────────────────
+function speak(text) {
+  if (!ttsEnabled || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hi-IN';
+  u.rate = 0.92;
+  u.pitch = 1.05;
+  // Try Hindi voice
+  const voices = speechSynthesis.getVoices();
+  const hindiVoice = voices.find(v => v.lang.startsWith('hi')) || voices.find(v => v.lang.startsWith('en-IN'));
+  if (hindiVoice) u.voice = hindiVoice;
+  window.speechSynthesis.speak(u);
+}
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const toggle = document.getElementById('ttsToggle');
+  toggle.classList.toggle('on', ttsEnabled);
+}
+
+// ─── Mic / STT ────────────────────────────────────────
+function setupMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setStatus('mic', false, 'Mic: Chrome use karo');
+    return;
+  }
+  setStatus('mic', true, 'Mic: Ready');
+
+  recognition = new SR();
+  recognition.lang = 'hi-IN';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('micBtn').classList.add('listening');
+    document.getElementById('micBtn').textContent = '🔴';
+    document.getElementById('msgInput').placeholder = 'Sun raha hoon...';
+    setStatus('mic', true, 'Mic: Sun raha hoon...');
+  };
+
+  recognition.onresult = (e) => {
+    let final = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('msgInput').value = final || interim;
+    if (final) { stopMic(); sendMessage(final); }
+  };
+
+  recognition.onerror = (e) => {
+    stopMic();
+    if (e.error === 'not-allowed') setStatus('mic', false, 'Mic: Permission do');
+    else setStatus('mic', false, 'Mic: Error — ' + e.error);
+  };
+
+  recognition.onend = () => stopMic();
+}
+
+function toggleMic() {
+  if (!recognition) { alert('Chrome browser mein chalao mic ke liye!'); return; }
+  if (isListening) { recognition.stop(); stopMic(); }
+  else { try { recognition.start(); } catch(e) { setupMic(); recognition.start(); } }
+}
+
+function stopMic() {
+  isListening = false;
+  const btn = document.getElementById('micBtn');
+  btn.classList.remove('listening');
+  btn.textContent = '🎤';
+  document.getElementById('msgInput').placeholder = 'Kuch bhi likhiye ya mic se boliye...';
+  setStatus('mic', true, 'Mic: Ready');
+}
+
+// ─── Helpers ──────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// Load voices
+speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+</script>
+</body>
+</html>
